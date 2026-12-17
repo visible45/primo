@@ -34,6 +34,7 @@ const state = {
   scopeCables: 0,      // cables the Print button will print (for "cut into N strips")
   previewTurns: 0,     // quarter turns of the preview (Rotate 90°), counting up
   nextId: 1,
+  lastFile: null,     // last opened schematic, re-read when a Lucid CSV page is picked
   quick: { text: "", preset: BASE, settings: {}, copies: 1 },
   quickInfo: null,
 };
@@ -837,19 +838,22 @@ function renderPlan() {
   $("#print-btn").textContent = n ? `Print ${n}` : "Print";
 }
 
-// ---------- opening a PDF ----------
-async function uploadPdf(file) {
+// ---------- opening a PDF or Lucid CSV ----------
+// page: one page (tab) of a Lucid CSV, or "" for all of them. Picking a page re-reads the same file.
+async function uploadPdf(file, page = "") {
   if (!file) return;
   setMode("cables");
-  if (state.cables.length) {
+  const sameFile = file === state.lastFile;
+  if (!sameFile && state.cables.length) {
     const yes = await ask({ title: "Replace the cable list?", body: `The ${plural(state.cables.length, "cable")} in the list now will be replaced by the ones in ${file.name}. You can undo this.`, ok: "Replace" });
     if (!yes) return;
   }
+  state.lastFile = file;
   $("#file-name").textContent = `Reading ${file.name}…`;
   const fd = new FormData();
   fd.append("file", file);
   try {
-    const res = await fetch("/api/extract", { method: "POST", body: fd });
+    const res = await fetch(`/api/extract${page ? `?page=${encodeURIComponent(page)}` : ""}`, { method: "POST", body: fd });
     const data = await res.json();
     if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : res.statusText);
     if (state.cables.length) pushUndo(`open ${file.name}`);
@@ -872,7 +876,11 @@ async function uploadPdf(file) {
     renderTable();
     saveJob();
     const warn = data.cables.filter((c) => c.warnings.length).length;
-    const legend = data.pages.some((p) => !p.used_default_palette) ? "read the drawing's color key" : "no color key found, used default colors";
+    const lucid = data.source === "lucid_csv";
+    showPagePicker(lucid ? data.pages : [], page);
+    const legend = lucid
+      ? `Lucid CSV${page ? `, page "${page}"` : data.pages.length > 1 ? `, all ${data.pages.length} pages` : ""}; cable types guessed from port names`
+      : data.pages.some((p) => !p.used_default_palette) ? "read the drawing's color key" : "no color key found, used default colors";
     const byPreset = state.presets.presets
       .map((p) => [p.name, state.cables.filter((c) => effectivePreset(c) === p.id).length])
       .filter(([, n]) => n).map(([n, k]) => `${k} use ${n}`);
@@ -883,6 +891,17 @@ async function uploadPdf(file) {
     $("#file-name").textContent = state.fileName || "or drop one anywhere";
     toast(`Couldn't read ${file.name}: ${err.message}`, { kind: "error" });
   }
+}
+
+// A Lucid document with several pages (tabs) often repeats the same cables on each one; let the
+// user read one page instead of all of them merged.
+function showPagePicker(pages, current) {
+  const pick = $("#page-pick");
+  pick.hidden = pages.length < 2;
+  if (pick.hidden) return;
+  const opt = (value, text) => el("option", { value, textContent: text });
+  $("#page-select").replaceChildren(opt("", "All pages"), ...pages.map((p) => opt(p.title, `${p.title} (${p.cables})`)));
+  $("#page-select").value = current || "";
 }
 
 // ---------- CSV ----------
@@ -1435,6 +1454,7 @@ function fontOptions(opts) {
 function wireUpload() {
   $("#open-pdf").addEventListener("click", () => $("#pdf").click());
   $("#pdf").addEventListener("change", (e) => { uploadPdf(e.target.files[0]); e.target.value = ""; });
+  $("#page-select").addEventListener("change", (e) => uploadPdf(state.lastFile, e.target.value));
   const hasFile = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
   document.addEventListener("dragover", (e) => { if (hasFile(e)) { e.preventDefault(); document.body.classList.add("dragging"); } });
   document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
@@ -1610,6 +1630,8 @@ function wireTable() {
     state.marked.clear();
     state.selectedId = state.focusId = null;
     state.fileName = "";
+    state.lastFile = null;
+    showPagePicker([]);
     $("#file-name").textContent = "or drop one anywhere";
     renderTable();
     flushJob();

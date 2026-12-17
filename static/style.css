@@ -128,6 +128,9 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .open-pdf { display: flex; align-items: center; gap: 0.6rem; }
 .file-name { font-size: 0.75rem; color: #bdbdb5; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.dragging .open-pdf .key { outline: 3px dashed var(--orange); outline-offset: 3px; }
+.page-pick { display: flex; align-items: center; gap: 0.45rem; font: 600 0.72rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: #bdbdb5; }
+.page-pick[hidden] { display: none; }
+.page-pick select { width: auto; max-width: 14rem; min-height: 2rem; background: #1d1d1b; color: var(--on-case); border-color: #5a5a55; text-transform: none; letter-spacing: 0; }
 .printer { display: flex; align-items: center; gap: 0.45rem; margin-left: auto; }
 .printer label { font: 600 0.72rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: #bdbdb5; }
 .printer input { width: 11.5rem; min-height: 2rem; background: #1d1d1b; color: var(--on-case); border-color: #5a5a55; }

@@ -23,9 +23,10 @@
     </nav>
 
     <div class="open-pdf" id="dropzone">
-      <button type="button" id="open-pdf" class="key" aria-keyshortcuts="Meta+O Control+O">Open PDF</button>
+      <button type="button" id="open-pdf" class="key" aria-keyshortcuts="Meta+O Control+O">Open PDF / CSV</button>
       <span id="file-name" class="file-name">or drop one anywhere</span>
-      <input type="file" id="pdf" name="file" accept="application/pdf,.pdf" class="visually-hidden" tabindex="-1" aria-hidden="true">
+      <input type="file" id="pdf" name="file" accept="application/pdf,.pdf,text/csv,.csv" class="visually-hidden" tabindex="-1" aria-hidden="true">
+      <label id="page-pick" class="page-pick" hidden>Page <select id="page-select"></select></label>
     </div>
 
     <div class="printer" role="group" aria-labelledby="printer-label">
@@ -73,8 +74,9 @@
         </div>
 
         <div id="empty" class="empty">
-          <p>Open a signal-flow PDF to pull its cable list, or <button type="button" id="start-blank" class="linklike">start with a blank list</button>.</p>
+          <p>Open a signal-flow PDF or Lucid CSV to pull its cable list, or <button type="button" id="start-blank" class="linklike">start with a blank list</button>.</p>
           <p class="hint">Names like <code>SW1.HDMIOUT2-MONITOR.HDMI</code> are read with their cable type and length notes.</p>
+          <p class="hint">From Lucid: <strong>File &gt; Export &gt; CSV of Shape Data</strong>. Each cable name and its length note come out together, so nothing is guessed from the drawing's layout.</p>
         </div>
 
         <div class="table-wrap" id="table-wrap" role="region" aria-labelledby="cables-heading" tabindex="-1" hidden>
