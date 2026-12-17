@@ -17,6 +17,7 @@ const state = {
   onlyWarnings: false,
   lastPlan: null,
   nextId: 1,
+  lastFile: null,     // last opened schematic, re-read when a Lucid CSV page is picked
 };
 
 const TYPE_HINTS = {
@@ -484,16 +485,19 @@ function renderPlan() {
 }
 
 // ---------- upload ----------
-async function uploadPdf(file) {
+// page: one page (tab) of a Lucid CSV, or "" for all of them. Picking a page re-reads the same file.
+async function uploadPdf(file, page = "") {
   if (!file) return;
   setMode("cables");
-  if (state.cables.length && !confirm(`Replace the current ${state.cables.length} cables with ones from ${file.name}?`)) return;
+  const sameFile = file === state.lastFile;
+  if (!sameFile && state.cables.length && !confirm(`Replace the current ${state.cables.length} cables with ones from ${file.name}?`)) return;
+  state.lastFile = file;
   setStatus(`Reading ${file.name}…`);
   $("#file-name").textContent = file.name;
   const fd = new FormData();
   fd.append("file", file);
   try {
-    const res = await fetch("/api/extract", { method: "POST", body: fd });
+    const res = await fetch(`/api/extract${page ? `?page=${encodeURIComponent(page)}` : ""}`, { method: "POST", body: fd });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || res.statusText);
     state.cables = [];
@@ -510,7 +514,11 @@ async function uploadPdf(file) {
     data.cables.forEach(addCable);
     renderTable();
     const warn = data.cables.filter((c) => c.warnings.length).length;
-    const legend = data.pages.some((p) => !p.used_default_palette) ? "read the drawing's cable color key" : "no color key found, used default colors";
+    const lucid = data.source === "lucid_csv";
+    showPagePicker(lucid ? data.pages : [], page);
+    const legend = lucid
+      ? `Lucid CSV${page ? `, page "${page}"` : data.pages.length > 1 ? `, all ${data.pages.length} pages` : ""}; cable types guessed from port names`
+      : data.pages.some((p) => !p.used_default_palette) ? "read the drawing's cable color key" : "no color key found, used default colors";
     const byPreset = state.presets.presets
       .map((p) => [p.name, state.cables.filter((c) => effectivePreset(c) === p.id).length])
       .filter(([, n]) => n).map(([n, k]) => `${k} use ${n}`);
@@ -519,6 +527,17 @@ async function uploadPdf(file) {
   } catch (err) {
     setStatus(`Couldn't read ${file.name}: ${err.message}`, true);
   }
+}
+
+// A Lucid document with several pages (tabs) often repeats the same cables on each one; let the
+// user read one page instead of all of them merged.
+function showPagePicker(pages, current) {
+  const pick = $("#page-pick");
+  pick.hidden = pages.length < 2;
+  if (pick.hidden) return;
+  const opt = (value, text) => Object.assign(document.createElement("option"), { value, textContent: text });
+  $("#page-select").replaceChildren(opt("", "All pages"), ...pages.map((p) => opt(p.title, `${p.title} (${p.cables})`)));
+  $("#page-select").value = current || "";
 }
 
 // ---------- CSV ----------
@@ -600,6 +619,7 @@ async function init() {
 
   // upload: picker + drag and drop
   $("#pdf").addEventListener("change", (e) => uploadPdf(e.target.files[0]));
+  $("#page-select").addEventListener("change", (e) => uploadPdf(state.lastFile, e.target.value));
   const dz = $("#dropzone");
   for (const ev of ["dragenter", "dragover"]) dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("over"); });
   for (const ev of ["dragleave", "drop"]) dz.addEventListener(ev, () => dz.classList.remove("over"));

@@ -1,6 +1,6 @@
 # Primo
 
-Cable labels for the Brother PT-E550W. Primo turns an AV signal-flow schematic into printed cable labels. Open the PDF (for example a Lucidchart export), check the cable list it finds, adjust how the labels look, and print them over Wi-Fi or USB. You can also type one-off labels by hand.
+Cable labels for the Brother PT-E550W. Primo turns an AV signal-flow schematic into printed cable labels. Open the PDF (for example a Lucidchart export) or a Lucid CSV export, check the cable list it finds, adjust how the labels look, and print them over Wi-Fi or USB. You can also type one-off labels by hand.
 
 It runs the same way on macOS, Windows and Linux: a small Python server plus a web page in your browser, talking straight to the printer on TCP port 9100. No Brother driver or P-touch Editor needed.
 
@@ -78,7 +78,7 @@ The page has two modes, chosen at the top: **Cables from schematic** and **Quick
 
 ### Cables from schematic
 
-1. **Open a schematic.** Click the drop area or drag a PDF onto it. It needs a vector PDF exported from the drawing tool; scans and "print to image" PDFs won't work. You can also start with a blank list and add cables by hand.
+1. **Open a schematic.** Click the drop area or drag a PDF or Lucid CSV onto it. A PDF must be a vector PDF exported from the drawing tool; scans and "print to image" PDFs won't work. See [From a Lucid CSV](#from-a-lucid-csv) for the CSV. You can also start with a blank list and add cables by hand.
 2. **Check the cable list.** Each row is one cable. You can edit any cell, untick a cable to skip it, remove it, or add one with **Add cable**.
    - **Label text** is what prints. **Copies** sets how many of that cable's labels to print; blank means the preset's number (2 by default, one per end).
    - **Preset** shows which preset styles the cable. "Auto" means it was matched by its name (see [Presets](#presets)); pick another to override it for that cable.
@@ -100,6 +100,14 @@ The page has two modes, chosen at the top: **Cables from schematic** and **Quick
 - **Length and media**: notes like `(10ft UTP)` sitting on the same wire.
 
 It follows the actual drawn wires (text placed on a line in Lucidchart sits in a gap in that line), so a note is attached to the wire it's on, not just to whatever text is nearby.
+
+### From a Lucid CSV
+
+In Lucidchart, choose **File > Export > CSV of Shape Data** and open that file in Primo. Every line in the drawing is one row of the CSV with all of its text, so a cable name and the note on the same line, like `(8ft UTP)`, always arrive together. Nothing has to be traced from the drawing's layout.
+
+- **Cable type**: the CSV has no colors, so the type is guessed from the port names and notes: `HDMIIN` is HDMI, `LAN`, `DTP` or `(UTP)` is CAT6a, `RFIN` or `(RG6)` is Coaxial, `RS232` is Control, `70VOUT` is Speaker Wire, `AUDOUT` is 3 Conductor Audio. A cable with no hint, like `SP1.OUT2-SUB1A.IN`, takes the type of the devices it connects when they only carry one type. Check the **Type** column and edit any guess.
+- **Pages**: a document with several pages (tabs) is read as a whole, and a cable on more than one page is listed once with the notes from every page. A **Page** menu appears next to the drop area to read just one page.
+- A cable name typed in a loose text box instead of on its line is still listed, with a review note, since its length note can't be matched to it.
 
 ### Quick label
 
@@ -211,6 +219,7 @@ Files:
 labelapp/__main__.py  starts the server (python -m labelapp)
 labelapp/app.py       web API (FastAPI)
 labelapp/extract.py   PDF -> cable list (text, wire tracing, color key)
+labelapp/lucid_csv.py Lucid "CSV of Shape Data" -> cable list (names, notes, guessed types, pages)
 labelapp/render.py    label layout, sizing, wrapping and rendering
 labelapp/text.py      hinted 1-bit text at separate across/along resolutions (FreeType)
 labelapp/presets.py   presets: storage, upgrades, matching cables to presets

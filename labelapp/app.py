@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from . import presets as P
 from .extract import DEFAULT_PALETTE, extract_cables
+from .lucid_csv import extract_cables_csv, is_lucid_csv
 from .printer import check_reachable, print_labels
 from .render import (DPI, JOB_LEVEL, LABEL_TYPES, OVERFLOW, PRINT_TEXT, ROTATIONS, SIZE_MODES, TAPES, Settings, font_menu, list_fonts,
                      label_mm, max_fit_pt, preview_png, print_pins, quick_spec, render_label, specs_for)
@@ -151,16 +152,22 @@ def put_presets(cfg: dict):
 
 
 @app.post("/api/extract")
-async def extract(file: UploadFile = File(...)):
+async def extract(file: UploadFile = File(...), page: str | None = None):
     data = await file.read(MAX_UPLOAD + 1)
     if len(data) > MAX_UPLOAD:
         raise HTTPException(413, "File is larger than 50 MB")
-    if not data.startswith(b"%PDF"):
-        raise HTTPException(400, "That doesn't look like a PDF")
-    try:
-        result = extract_cables(data)
-    except Exception as e:  # malformed PDFs raise a variety of errors
-        raise HTTPException(400, f"Couldn't read the PDF: {e}") from e
+    if data.startswith(b"%PDF"):
+        try:
+            result = extract_cables(data)
+        except Exception as e:  # malformed PDFs raise a variety of errors
+            raise HTTPException(400, f"Couldn't read the PDF: {e}") from e
+    elif is_lucid_csv(data):
+        try:
+            result = extract_cables_csv(data, page or None)
+        except Exception as e:
+            raise HTTPException(400, f"Couldn't read the Lucid CSV: {e}") from e
+    else:
+        raise HTTPException(400, "That doesn't look like a PDF or a Lucid 'CSV of Shape Data' export")
     result["filename"] = file.filename
     return result
 

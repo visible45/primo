@@ -16,10 +16,11 @@
     </div>
     <form id="upload-form" class="upload" action="/api/extract" method="POST" enctype="multipart/form-data">
       <label for="pdf" class="dropzone" id="dropzone">
-        <strong>Open schematic PDF</strong>
+        <strong>Open schematic PDF or Lucid CSV</strong>
         <span id="file-name">or drop it here</span>
       </label>
-      <input type="file" id="pdf" name="file" accept="application/pdf,.pdf" class="visually-hidden">
+      <input type="file" id="pdf" name="file" accept="application/pdf,.pdf,text/csv,.csv" class="visually-hidden">
+      <label id="page-pick" class="page-pick" hidden>Page <select id="page-select"></select></label>
     </form>
   </header>
 
@@ -50,7 +51,8 @@
       <div id="preview-dock-slot" class="preview-dock-slot"></div>
 
       <div id="empty" class="empty">
-        <p>Open a signal-flow PDF to pull its cable list, or <button type="button" id="start-blank" class="linklike">start with a blank list</button>.</p>
+        <p>Open a signal-flow PDF or Lucid CSV to pull its cable list, or <button type="button" id="start-blank" class="linklike">start with a blank list</button>.</p>
+        <p class="hint">From Lucid: <strong>File &gt; Export &gt; CSV of Shape Data</strong>. Each cable name and its length note come out together, so nothing is guessed from the drawing's layout.</p>
         <p class="hint">Cable names like <code>SW1.HDMIOUT2-MONITOR.HDMI</code> are read from the drawing, along with cable type (from wire color) and any length notes like <code>(10ft UTP)</code>.</p>
       </div>
 

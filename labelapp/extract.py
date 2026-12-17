@@ -246,7 +246,14 @@ def _extract(pdf_bytes: bytes, tol: float) -> dict:
         pages_info.append({"page": pno + 1, "legend": {str(k): v for k, v in legend.items()},
                            "used_default_palette": not legend})
 
-    # derive length / media and sanity warnings
+    finalize_cables(cables)
+    return {"pages": pages_info, "cables": [c.to_dict() for c in cables.values()]}
+
+
+def finalize_cables(cables: dict[str, Cable]) -> None:
+    """Derive length / media from each cable's notes and add the sanity warnings.
+
+    Shared by every source of cables (PDF here, Lucid CSV in lucid_csv.py)."""
     norm = lambda s: re.sub(r"[^A-Z0-9]", "", s.upper())
     endpoints = defaultdict(set)
     for c in cables.values():
@@ -269,7 +276,6 @@ def _extract(pdf_bytes: bytes, tol: float) -> dict:
             if len(endpoints[norm(e)]) > 1:
                 variants = ", ".join(sorted(endpoints[norm(e)]))
                 c.warnings.append(f"spelled differently elsewhere: {variants}")
-    return {"pages": pages_info, "cables": [c.to_dict() for c in cables.values()]}
 
 
 if __name__ == "__main__":
